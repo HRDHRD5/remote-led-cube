@@ -7,6 +7,7 @@
 #define AP_WIFI_PASSWORD "oFLUA8LFaO7bI8ckKvMk6lB"
 #define WIFI_HOSTNAME "ledcube"
 #define API_PASSWORD ""
+#define EEPROM_SIZE 4096
 
 
 #define WEBSERVER_PORT 80

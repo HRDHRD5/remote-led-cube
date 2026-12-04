@@ -5,13 +5,13 @@
 #include <WebServer.h>
 #include <WiFi.h>
 #include <WiFiClient.h>
-#include <Preferences.h>
 #include "cubecontrol.h"
+#include "storage.h"
 
 class WifiController
 {
 private:
-    static Preferences prefs; // object for persistent storage
+    StorageController storageC{};
     String wifiSsid;
     String wifiPassword;
     void tryUntilWifiConnected();

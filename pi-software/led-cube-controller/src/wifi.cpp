@@ -1,6 +1,5 @@
 #include "../include/wifi.h"
 
-Preferences WifiController::prefs{};
 
 void WifiController::tryUntilWifiConnected()
 {
@@ -72,12 +71,17 @@ void WifiController::setWifi(String ssid, String password)
     wifiSsid = ssid;
     wifiPassword = password;
     initWifi();
-    prefs.putString("WIFI_SSID", ssid);
-    prefs.putString("WIFI_PASSWORD", password);
+    storageC.setVar(5, wifiSsid);
+    storageC.setVar(263, wifiPassword);
 }
 
 WifiController::WifiController()
 {
-    wifiSsid = prefs.getString("WIFI_SSID", "");
-    wifiPassword = prefs.getString("WIFI_PASSWORD", "");
+    Serial.printf("5\n");
+    wifiSsid = storageC.getVarStr(5);
+    wifiPassword = storageC.getVarStr(263);
+    Serial.printf("Getting counter\n");
+    //char counter = EEPROM.read(1000);
+    //Serial.printf("Counter: %zu\n", counter);
+    //EEPROM.write(1000, counter+1);
 }

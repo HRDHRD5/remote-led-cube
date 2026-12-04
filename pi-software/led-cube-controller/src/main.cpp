@@ -183,9 +183,12 @@ void initWebServer()
 
 void setup()
 {
+    Serial1.setTX(12);
     Serial1.begin(BAUDRATE, SERIAL_8N1);
     Serial.begin(115200);
+    Serial.printf("1\n");
     wifiController.initWifi();
+    Serial.printf("2\n");
     initWebServer();
 }
 
