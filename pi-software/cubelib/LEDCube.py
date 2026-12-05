@@ -182,7 +182,7 @@ class LEDCube:
 
 if __name__ == "__main__":
     from time import sleep
-    cube = LEDCube("ledcube", 8)
+    cube = LEDCube("192.168.4.1", 8)
     cube.off()
     while True:
         cube.clock_animation()

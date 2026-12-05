@@ -11,13 +11,13 @@
 class WifiController
 {
 private:
-    StorageController storageC{};
+    StorageController* storageC = nullptr;
     String wifiSsid;
     String wifiPassword;
     void tryUntilWifiConnected();
     void tryUntilAPReady();
 public:
-    WifiController();
+    WifiController(StorageController* stCntrl);
     void initWifi();
     void setWifi(String ssid, String password);
 };

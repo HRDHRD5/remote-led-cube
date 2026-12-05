@@ -21,6 +21,7 @@ void WifiController::tryUntilWifiConnected()
         delay(500);
         digitalWrite(LED_BUILTIN, LOW);
         WiFi.begin(wifiSsid.c_str(), wifiPassword.c_str());
+        Serial.printf("Connecting to \"%s\" with passwd \"%s\".\n", wifiSsid, wifiPassword);
         Serial.println("Trying to connect to Wifi");
     }
     digitalWrite(LED_BUILTIN, HIGH);
@@ -33,7 +34,7 @@ void WifiController::tryUntilAPReady()
     {
         Serial.printf("Wifi status: %zu\n", WiFi.status());
         Serial.println("Trying to setup Access Point");
-        WiFi.softAP(AP_WIFI_SSID, AP_WIFI_PASSWORD);
+        WiFi.softAP(wifiSsid, wifiPassword);
         delay(500);
         digitalWrite(LED_BUILTIN, HIGH);
         delay(500);
@@ -54,6 +55,9 @@ void WifiController::initWifi()
     // create own AP
     if (wifiSsid == "")
     {
+        wifiSsid = AP_WIFI_SSID;
+        if (wifiPassword == "")
+            wifiPassword = AP_WIFI_PASSWORD;
         tryUntilAPReady();
     }
     else
@@ -71,17 +75,13 @@ void WifiController::setWifi(String ssid, String password)
     wifiSsid = ssid;
     wifiPassword = password;
     initWifi();
-    storageC.setVar(5, wifiSsid);
-    storageC.setVar(263, wifiPassword);
+    storageC->setVar(STORAGE_VARS_INDEX_WIFI_SSID, wifiSsid);
+    storageC->setVar(STORAGE_VARS_INDEX_WIFI_PASSWD, wifiPassword);
 }
 
-WifiController::WifiController()
+WifiController::WifiController(StorageController* stCntrl)
+: storageC{stCntrl}
 {
-    Serial.printf("5\n");
-    wifiSsid = storageC.getVarStr(5);
-    wifiPassword = storageC.getVarStr(263);
-    Serial.printf("Getting counter\n");
-    //char counter = EEPROM.read(1000);
-    //Serial.printf("Counter: %zu\n", counter);
-    //EEPROM.write(1000, counter+1);
+    wifiSsid = storageC->getVarStr(STORAGE_VARS_INDEX_WIFI_SSID);
+    wifiPassword = storageC->getVarStr(STORAGE_VARS_INDEX_WIFI_PASSWD);
 }

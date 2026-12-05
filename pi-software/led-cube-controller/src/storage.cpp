@@ -5,7 +5,7 @@ StorageController::StorageController()
     EEPROM.begin(EEPROM_SIZE);
 }
 
-void StorageController::setVar(size_t index, int value)
+void StorageController::setVar(size_t index, const int value)
 {
     EEPROM.write(index, int(DATATYPE::INT));
     EEPROM.put(index+1, value);
@@ -13,7 +13,7 @@ void StorageController::setVar(size_t index, int value)
     EEPROM.commit();
 }
 
-void StorageController::setVar(size_t index, String &value)
+void StorageController::setVar(size_t index, const String& value)
 {
     EEPROM.write(index, int(DATATYPE::STRING));
     EEPROM.write(index+1, value.length());
@@ -41,12 +41,13 @@ String StorageController::getVarStr(size_t index)
         return String("");
 
     char length = EEPROM.read(index+1);
-    char result[length];
+    char result[length+1];
 
     for (int i = 0; i < length; i++)
     {
         result[i] = EEPROM.read(index + 2 + i);
     }
+    result[length] = '\0';
 
     return String(result);
 }
