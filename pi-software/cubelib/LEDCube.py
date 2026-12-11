@@ -113,8 +113,69 @@ class LEDCube:
                     self.set_coord(x, y+a, z+b, val_pixel)
 
     def set_line(self, x0: int, y0: int, z0: int, x1: int, y1: int, z1: int, on: bool=True):
-        # implement 3D Bresenham T_T
-        pass
+        dx = abs(x1 - x0)
+        dy = abs(y1 - y0)
+        dz = abs(z1 - z0)
+        if (x1 > x0):
+            xs = 1
+        else:
+            xs = -1
+        if (y1 > y0):
+            ys = 1
+        else:
+            ys = -1
+        if (z1 > z0):
+            zs = 1
+        else:
+            zs = -1
+
+        # Driving axis is X-axis"
+        if (dx >= dy and dx >= dz):        
+            p1 = 2 * dy - dx
+            p2 = 2 * dz - dx
+            while (x0 != x1):
+                x0 += xs
+                if (p1 >= 0):
+                    y0 += ys
+                    p1 -= 2 * dx
+                if (p2 >= 0):
+                    z0 += zs
+                    p2 -= 2 * dx
+                p1 += 2 * dy
+                p2 += 2 * dz
+                self.set_coord(x0, y0, z0, True)
+
+        # Driving axis is Y-axis"
+        elif (dy >= dx and dy >= dz):       
+            p1 = 2 * dx - dy
+            p2 = 2 * dz - dy
+            while (y0 != y1):
+                y0 += ys
+                if (p1 >= 0):
+                    x0 += xs
+                    p1 -= 2 * dy
+                if (p2 >= 0):
+                    z0 += zs
+                    p2 -= 2 * dy
+                p1 += 2 * dx
+                p2 += 2 * dz
+                self.set_coord(x0, y0, z0, True)
+
+        # Driving axis is Z-axis"
+        else:        
+            p1 = 2 * dy - dz
+            p2 = 2 * dx - dz
+            while (z0 != z1):
+                z0 += zs
+                if (p1 >= 0):
+                    y0 += ys
+                    p1 -= 2 * dz
+                if (p2 >= 0):
+                    x0 += xs
+                    p2 -= 2 * dz
+                p1 += 2 * dy
+                p2 += 2 * dx
+                self.set_coord(x0, y0, z0, True)
 
     def on(self):
         for x in range(self.width):

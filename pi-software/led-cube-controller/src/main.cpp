@@ -178,13 +178,13 @@ void handleSetupOTA()
         password = password.substring(0, nextLineBr);
     }
 
-    Serial.printf("API Ota username \"%s\" password \"%s\"\n", username, password);
+    Serial.printf("API Ota username \"%s\" password \"%s\"\n", username.c_str(), password.c_str());
     stCntrl->setVar(STORAGE_VARS_INDEX_OTA_USERNAME, username);
     stCntrl->setVar(STORAGE_VARS_INDEX_OTA_PASSWD, password);
 
     username = stCntrl->getVarStr(STORAGE_VARS_INDEX_OTA_USERNAME);
     password = stCntrl->getVarStr(STORAGE_VARS_INDEX_OTA_PASSWD);
-    Serial.printf("After Save Ota username \"%s\" password \"%s\"\n", username, password);
+    Serial.printf("After Save Ota username \"%s\" password \"%s\"\n", username.c_str(), password.c_str());
     updateServer.updateCredentials(username, password);
     websrv.send(200, "text/plain", "Updated OTA credentials...");
 }
@@ -211,7 +211,7 @@ void initWebServer()
 
     String otaUsername = stCntrl->getVarStr(STORAGE_VARS_INDEX_OTA_USERNAME);
     String otaPassword = stCntrl->getVarStr(STORAGE_VARS_INDEX_OTA_PASSWD);
-    updateServer.setup(&websrv, "/setup/ota");
+    updateServer.setup(&websrv, "/ota/browser");
     if (otaUsername != "" && otaPassword != "")
         updateServer.updateCredentials(otaUsername, otaPassword);
 

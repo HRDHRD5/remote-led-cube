@@ -41,7 +41,12 @@ String StorageController::getVarStr(size_t index)
         return String("");
 
     char length = EEPROM.read(index+1);
+
+    if (length == 0)
+        return "";
+
     char result[length+1];
+    Serial.printf("EEPROM String length %zu\n", length);
 
     for (int i = 0; i < length; i++)
     {

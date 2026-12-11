@@ -141,69 +141,94 @@ void CubeController::setPlane(const byte plane[8], const int x, const int y, con
     }
 }
 
-void CubeController::drawLine(byte x1, byte y1, byte z1, byte x2, byte y2, byte z2)
+void CubeController::drawLine(byte x1, byte y1, byte z1, byte x2, byte y2, byte z2, bool on)
 {
-    if (x1 > 7)
-        x1 = 7;
-    if (x2 > 7)
-        x2 = 7;
-    if (y2 > 7)
-        y2 = 7;
-    if (y2 > 7)
-        y2 = 7;
-    if (z2 > 7)
-        z2 = 7;
-    if (z2 > 7)
-        z2 = 7;
-    float posX = x1;
-    float posY = y1;
-    float posZ = z1;
-    float deltaX, deltaY, deltaZ, deltaFacX, deltaFacY, deltaFacZ;
-    float deltaFX = x1-x2;
-    float deltaFY = y1-y2;
-    float deltaFZ = z1-z2;
-
-    deltaFacX = 1;
-    deltaFacY = 1;
-    deltaFacZ = 1;
-    if (deltaFX > 0)
-        deltaFacX = -1;
-    if (deltaFY > 0)
-        deltaFacY = -1;
-    if (deltaFZ > 0)
-        deltaFacZ = -1;
-
-    if (abs(deltaFX) >= abs(deltaFY) && abs(deltaFX) >= abs(deltaFZ))
-    {
-        deltaX = 1.0;
-        deltaY = deltaX * (deltaFY/deltaFX);
-        deltaZ = deltaX * (deltaFZ/deltaFX);
-    }
-    else if (abs(deltaFY) >= abs(deltaFZ))
-    {
-        deltaY = 1.0;
-        deltaX = deltaY * (deltaFX/deltaFY);
-        deltaZ = deltaY * (deltaFZ/deltaFY);
-    }
+    if (on)
+        drawLine(x1, y1, z1, x2, y2, z2, (byte) MAXIMUM_BRIGHTNESS);
     else
-    {
-        deltaZ = 1.0;
-        deltaX = deltaZ * (deltaFX/deltaFZ);
-        deltaY = deltaZ * (deltaFY/deltaFZ);
-    }
+        drawLine(x1, y1, z1, x2, y2, z2, (byte) 0);
+}
 
-    deltaX *= deltaFacX;
-    deltaY *= deltaFacY;
-    deltaZ *= deltaFacZ;
+void CubeController::drawLine(byte x1, byte y1, byte z1, byte x2, byte y2, byte z2, byte brightness)
+{
+    int dx = abs(x2 - x1);
+    int dy = abs(y2 - y1);
+    int dz = abs(z2 - z1);
+    int xs;
+    int ys;
+    int zs;
+    if (x2 > x1)
+        xs = 1;
+    else
+        xs = -1;
+    if (y2 > y1)
+        ys = 1;
+    else
+        ys = -1;
+    if (z2 > z1)
+        zs = 1;
+    else
+        zs = -1;
 
-    while (abs(posX-float(x1)) < abs(deltaFX) || abs(posY-float(y1)) < abs(deltaFY) || abs(posZ-float(z1)) < abs(deltaFZ))
-    {
-        setCoord(round(posX), round(posY), round(posZ), true);
-        posX += deltaX;
-        posY += deltaY;
-        posZ += deltaZ;
+    // Driving axis is X-axis"
+    if (dx >= dy && dx >= dz) {
+        int p1 = 2 * dy - dx;
+        int p2 = 2 * dz - dx;
+        while (x1 != x2) {
+            x1 += xs;
+            if (p1 >= 0) {
+                y1 += ys;
+                p1 -= 2 * dx;
+            }
+            if (p2 >= 0) {
+                z1 += zs;
+                p2 -= 2 * dx;
+            }
+            p1 += 2 * dy;
+            p2 += 2 * dz;
+            setCoordBrightness(x1, y1, z1, brightness);
+        }
+
+        // Driving axis is Y-axis"
     }
-    setCoord(x2, y2, z2, true);
+    else if (dy >= dx && dy >= dz) {
+        int p1 = 2 * dx - dy;
+        int p2 = 2 * dz - dy;
+        while (y1 != y2) {
+            y1 += ys;
+            if (p1 >= 0) {
+                x1 += xs;
+                p1 -= 2 * dy;
+            }
+            if (p2 >= 0) {
+                z1 += zs;
+                p2 -= 2 * dy;
+            }
+            p1 += 2 * dx;
+            p2 += 2 * dz;
+            setCoordBrightness(x1, y1, z1, brightness);
+        }
+
+        // Driving axis is Z-axis"
+    }
+    else {
+        int p1 = 2 * dy - dz;
+        int p2 = 2 * dx - dz;
+        while (z1 != z2) {
+            z1 += zs;
+            if (p1 >= 0) {
+                y1 += ys;
+                p1 -= 2 * dz;
+            }
+            if (p2 >= 0) {
+                x1 += xs;
+                p2 -= 2 * dz;
+            }
+            p1 += 2 * dy;
+            p2 += 2 * dx;
+            setCoordBrightness(x1, y1, z1, brightness);
+        }
+    }
 }
 
 void CubeController::drawSphere(int x, int y, int z, int radius, byte brightness)
@@ -235,21 +260,21 @@ void CubeController::setClockFrameTwoSideClock()
     {
         byte j = (int(float(i)/4) % 8);
         if (i <= 7)
-            drawLine(4, 4, 0, 7-j, 7, 0);
+            drawLine(4, 4, 0, 7-j, 7, 0, true);
         else if (i <= 15)
-            drawLine(3, 4, 0, 7-j, 7, 0);
+            drawLine(3, 4, 0, 7-j, 7, 0, true);
         else if (i <= 22)
-            drawLine(3, 4, 0, 0, 7-j, 0);
+            drawLine(3, 4, 0, 0, 7-j, 0, true);
         else if (i <= 30)
-            drawLine(3, 3, 0, 0, 7-j, 0);
+            drawLine(3, 3, 0, 0, 7-j, 0, true);
         else if (i <= 37)
-            drawLine(3, 3, 0, j, 0, 0);
+            drawLine(3, 3, 0, j, 0, 0, true);
         else if (i <= 45)
-            drawLine(4, 3, 0, j, 0, 0);
+            drawLine(4, 3, 0, j, 0, 0, true);
         else if (i <= 52)
-            drawLine(4, 3, 0, 7, j, 0);
+            drawLine(4, 3, 0, 7, j, 0, true);
         else if (i <= 59)
-            drawLine(4, 3, 0, 7, j, 0);
+            drawLine(4, 3, 0, 7, j, 0, true);
     }
 }
 
@@ -800,7 +825,7 @@ void CubeController::update()
     }
     else if (mode == CUBEMODE_CLOCK)
     {
-        setClockFrameThreeSideClock();
+        setClockFrameTwoSideClock();
         sendFrameUART(cubeFrame);
     }
     else if (mode == CUBEMODE_ANIMATION)

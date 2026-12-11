@@ -72,7 +72,8 @@ class CubeController
         void setPlane(const byte plane[8], const int x, const int y, const int z, byte orientation);
         void setCoordBrightness(byte x, byte y, byte z, byte brightness);
         void setCoord(byte x, byte y, byte z, bool on);
-        void drawLine(byte x1, byte y1, byte z1, byte x2, byte y2, byte z2);
+        void drawLine(byte x1, byte y1, byte z1, byte x2, byte y2, byte z2, bool on);
+        void drawLine(byte x1, byte y1, byte z1, byte x2, byte y2, byte z2, byte brightness);
         void drawSphere(int x, int y, int z, int radius, byte brightness);
         CubeController(uint32_t _baudRate);
         void sendFrame(const char *frameHex, uint32_t frameLen);
