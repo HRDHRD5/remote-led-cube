@@ -3,6 +3,8 @@ import math
 import random
 from datetime import datetime
 from enum import Enum
+from time import sleep
+from matplotlib import pyplot
 
 
 TWO_BY_SEVEN_MAP = {
@@ -50,6 +52,15 @@ class LEDCube:
         self.brightness_bits = brightness_bits
         self.port = port
 
+        self.emu_on_color = 'blue'
+        self.emuax = None
+        if host == "emulator":
+            pyplot.ion()
+            fig = pyplot.figure()
+            self.emuax = fig.add_subplot(111, projection='3d')
+            pyplot.axis([0, self.width, 0, self.width, 0, self.width])
+            pyplot.show()
+
         # leds sequentially ordered
         self.matrix = [0] * self.width * self.width * self.width
 
@@ -96,6 +107,21 @@ class LEDCube:
                             char += int(math.pow(2, x))
                     result += "{:02X}".format(char)
         return result
+
+    def set_emu_matrix(self):
+        if self.emuax is None:
+            return
+
+        pyplot.cla()
+        pyplot.axis([0, self.width, 0, self.width, 0, self.width])
+
+        for z in range(self.width):
+            for y in range(self.width):
+                for x in range(self.width):
+                    color = (0, 0, 1)
+                    if self.get_coord(x, y, z) > 0:
+                        self.emuax.scatter(x, y, z, color=color, s=50)
+        pyplot.draw()
 
     def set_plane(self, plane: list[list[bool]], x: int, y: int, z: int, orientation: PlaneOrientation):
         for a, val_a in enumerate(plane):
@@ -222,11 +248,14 @@ class LEDCube:
         return f"http://{self.host}:{self.port}/display"
 
     def update(self):
-        response = requests.post(self.get_url(), data=self.get_hex_matrix())
+        if self.emuax is not None:
+            self.set_emu_matrix()
+        else:
+            response = requests.post(self.get_url(), data=self.get_hex_matrix())
 
-        if response.status_code != 200:
-            print(str(response))
-            raise RuntimeError("The webserver gave non ok response.")
+            if response.status_code != 200:
+                print(str(response))
+                raise RuntimeError("The webserver gave non ok response.")
 
     def set_random(self):
         for x in range(self.width):
@@ -240,12 +269,18 @@ class LEDCube:
                 for z in range(self.width):
                     self.set_coord_brightness(x, y, z, brightness)
 
+    def wait(self, seconds: float):
+        if self.emuax is not None:
+            pyplot.pause(seconds)
+        else:
+            sleep(seconds)
+
 
 if __name__ == "__main__":
-    from time import sleep
-    cube = LEDCube("192.168.4.1", 8)
+    #cube = LEDCube("192.168.4.1", 8)
+    cube = LEDCube("emulator", 8)
     cube.off()
     while True:
         cube.clock_animation()
         cube.update()
-        sleep(0.1)
+        cube.wait(0.1)
