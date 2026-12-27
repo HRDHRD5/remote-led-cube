@@ -250,31 +250,60 @@ void CubeController::setClockFrameTwoSideClock()
 {
     clear();
     if (hours > 9)
-        setPlane(charMap[hours / 10], 0, 7, 0, 1);
-    setPlane(charMap[hours % 10], 4, 7, 0, 1);
+        setPlane(charMap[hours / 10], 7, 7, 0, 4);
+    setPlane(charMap[hours % 10], 3, 7, 0, 4);
     // setting minutes
-    setPlane(charMap[minutes / 10], 7, 6, 0, 5);
-    setPlane(charMap[minutes % 10], 7, 2, 0, 5);
+    setPlane(charMap[minutes / 10], 0, 6, 0, 5);
+    setPlane(charMap[minutes % 10], 0, 2, 0, 5);
 
     for (int i = 0; i <= seconds; ++i)
     {
-        byte j = (int(float(i)/4) % 8);
+        byte j = (i % 15)/2;
         if (i <= 7)
+        {
+            setCoord(4, 4, 0, true);
             drawLine(4, 4, 0, 7-j, 7, 0, true);
+        }
         else if (i <= 15)
+        {
+            setCoord(3, 4, 0, true);
             drawLine(3, 4, 0, 7-j, 7, 0, true);
+        }
         else if (i <= 22)
+        {
+            setCoord(3, 4, 0, true);
             drawLine(3, 4, 0, 0, 7-j, 0, true);
+        }
         else if (i <= 30)
+        {
+            setCoord(3, 3, 0, true);
             drawLine(3, 3, 0, 0, 7-j, 0, true);
+        }
         else if (i <= 37)
+        {
+            setCoord(3, 3, 0, true);
             drawLine(3, 3, 0, j, 0, 0, true);
+        }
         else if (i <= 45)
+        {
+            setCoord(4, 3, 0, true);
             drawLine(4, 3, 0, j, 0, 0, true);
+        }
         else if (i <= 52)
+        {
+            setCoord(4, 3, 0, true);
             drawLine(4, 3, 0, 7, j, 0, true);
+        }
         else if (i <= 59)
+        {
+            setCoord(4, 3, 0, true);
             drawLine(4, 3, 0, 7, j, 0, true);
+        }
+    }
+
+    for (int i = 0; i < 20; ++i)
+    {
+        setCoordBrightness((byte)random(5,8), (byte)random(0,3), (byte)random(1,8), (byte)random(0,MAXIMUM_BRIGHTNESS / 5));
     }
 }
 

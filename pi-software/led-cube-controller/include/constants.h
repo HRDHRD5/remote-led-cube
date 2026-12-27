@@ -5,6 +5,8 @@
 #define BAUDRATE 105600
 #define AP_WIFI_SSID "I turned myself into an LEDCube"
 #define AP_WIFI_PASSWORD "oFLUA8LFaO7bI8ckKvMk6lB"
+#define WEBSRV_AUTH_USERNAME "cubeuser"
+#define WEBSRV_AUTH_PASSWORD "861Q2QaBszcVgNxD"
 #define WIFI_HOSTNAME "ledcube"
 #define API_PASSWORD ""
 #define EEPROM_SIZE 4096

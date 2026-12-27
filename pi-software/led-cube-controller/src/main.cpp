@@ -16,13 +16,39 @@ WebServer websrv(80);
 HTTPUpdateServer updateServer;
 
 
+bool authenticate()
+{
+    if (WEBSRV_AUTH_USERNAME == "" || WEBSRV_AUTH_PASSWORD == "")
+    {
+        return true;
+    }
+
+    if (!websrv.authenticate(WEBSRV_AUTH_USERNAME, WEBSRV_AUTH_PASSWORD))
+    {
+        websrv.requestAuthentication(DIGEST_AUTH);
+        return false;
+    }
+    return true;
+}
+
+
 void handleRoot()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     websrv.send(200, "text/html", WEBSITE_HTML);
 }
 
 void setClockTime()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     String clockSet = websrv.arg("plain");
     cController.setBaseTime(strtoull(clockSet.c_str(), nullptr, 10));
 
@@ -31,6 +57,11 @@ void setClockTime()
 
 void handleOneTimeAnimation()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     String animation = websrv.arg("plain");
     if (!cController.startAnimation(animation))
     {
@@ -43,6 +74,11 @@ void handleOneTimeAnimation()
 
 void handleConstantAnimationStart()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     String animation = websrv.arg("plain");
     cController.stopRunningAnimation();
     cController.setAnimationLengthAlmostToInfinity();
@@ -58,6 +94,11 @@ void handleConstantAnimationStart()
 
 void handleConstantAnimationStop()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     cController.stopRunningAnimation();
 
     websrv.send(200, "text/plain", "Stopped Animation");
@@ -65,6 +106,11 @@ void handleConstantAnimationStop()
 
 void setCubeMode()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     String clockSet = websrv.arg("plain");
     clockSet.toLowerCase();
 
@@ -100,6 +146,11 @@ void setCubeMode()
 
 void getCubeMode()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     String mode = "off";
 
     if (cController.getCubeMode() == CUBEMODE_CLOCK ||
@@ -117,6 +168,11 @@ void getCubeMode()
 
 void pongJoinGame()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     if (!currentPongGame)
     {
         websrv.send(404, "text/plain", "There is currently no Pong Game running");
@@ -136,6 +192,11 @@ void pongJoinGame()
 
 void handleDisplay()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     String frameRaw = websrv.arg("plain");
     cController.sendFrame(frameRaw.c_str(), frameRaw.length());
     websrv.send(200, "text/plain", "Frame send to cube");
@@ -143,6 +204,11 @@ void handleDisplay()
 
 void handleSetupWifi()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     String frameRaw = websrv.arg("plain");
     int lineBr = frameRaw.indexOf("\n");
     if (lineBr < 0)
@@ -163,6 +229,11 @@ void handleSetupWifi()
 
 void handleSetupOTA()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     String frameRaw = websrv.arg("plain");
     int lineBr = frameRaw.indexOf("\n");
     if (lineBr < 0)
@@ -191,6 +262,11 @@ void handleSetupOTA()
 
 void handleNotFound()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     websrv.send(404, "text/plain", "404 Not Found");
 }
 

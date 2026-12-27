@@ -38,7 +38,7 @@ class PlaneOrientation(Enum):
 
 
 class LEDCube:
-    def __init__(self, host: str, width: int, brightness_bits: int = 4, port: int = 80):
+    def __init__(self, host: str, width: int, brightness_bits: int = 4, port: int = 80, username: str="", password: str=""):
         """A manager object for a remote rpi running a
         webserver.
 
@@ -48,6 +48,9 @@ class LEDCube:
             port (int, optional): The port the pi is listening on. Defaults to 80.
         """
         self.host = host
+        self.username = username
+        self.password = password
+        self.session = None
         self.width = width
         self.brightness_bits = brightness_bits
         self.port = port
@@ -244,14 +247,21 @@ class LEDCube:
             # circle animation
             pass
 
+    def get_base_url(self) -> str:
+        return f"http://{self.host}:{self.port}/"
+
     def get_url(self) -> str:
-        return f"http://{self.host}:{self.port}/display"
+        return f"{self.get_base_url()}display"
 
     def update(self):
         if self.emuax is not None:
             self.set_emu_matrix()
         else:
-            response = requests.post(self.get_url(), data=self.get_hex_matrix())
+            if self.session is None:
+                self.session = requests.Session()
+                if self.username != "" or self.password != "":
+                    self.session.auth = (self.username, self.password)
+            response = self.session.post(self.get_url(), data=self.get_hex_matrix())
 
             if response.status_code != 200:
                 print(str(response))
@@ -277,8 +287,8 @@ class LEDCube:
 
 
 if __name__ == "__main__":
-    #cube = LEDCube("192.168.4.1", 8)
-    cube = LEDCube("emulator", 8)
+    cube = LEDCube("192.168.4.1", 8, username="cubeuser", password="861Q2QaBszcVgNxD")
+    #cube = LEDCube("emulator", 8)
     cube.off()
     while True:
         cube.clock_animation()
