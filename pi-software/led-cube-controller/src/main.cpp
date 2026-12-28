@@ -3,24 +3,52 @@
 #include <HTTPUpdateServer.h>
 
 #include "../include/constants.h"
+#include "../include/storage.h"
 #include "../include/wifi.h"
 #include "../include/cubecontrol.h"
 #include "../include/pong.h"
 
 CubeController cController(BAUDRATE);
 PongGame* currentPongGame = nullptr;
-WifiController wifiController{};
+StorageController* stCntrl = nullptr;
+WifiController* wifiController = nullptr;
 WebServer websrv(80);
 HTTPUpdateServer updateServer;
 
 
+bool authenticate()
+{
+    if (WEBSRV_AUTH_USERNAME == "" || WEBSRV_AUTH_PASSWORD == "")
+    {
+        return true;
+    }
+
+    if (!websrv.authenticate(WEBSRV_AUTH_USERNAME, WEBSRV_AUTH_PASSWORD))
+    {
+        websrv.requestAuthentication(DIGEST_AUTH);
+        return false;
+    }
+    return true;
+}
+
+
 void handleRoot()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     websrv.send(200, "text/html", WEBSITE_HTML);
 }
 
 void setClockTime()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     String clockSet = websrv.arg("plain");
     cController.setBaseTime(strtoull(clockSet.c_str(), nullptr, 10));
 
@@ -29,6 +57,11 @@ void setClockTime()
 
 void handleOneTimeAnimation()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     String animation = websrv.arg("plain");
     if (!cController.startAnimation(animation))
     {
@@ -41,6 +74,11 @@ void handleOneTimeAnimation()
 
 void handleConstantAnimationStart()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     String animation = websrv.arg("plain");
     cController.stopRunningAnimation();
     cController.setAnimationLengthAlmostToInfinity();
@@ -56,6 +94,11 @@ void handleConstantAnimationStart()
 
 void handleConstantAnimationStop()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     cController.stopRunningAnimation();
 
     websrv.send(200, "text/plain", "Stopped Animation");
@@ -63,6 +106,11 @@ void handleConstantAnimationStop()
 
 void setCubeMode()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     String clockSet = websrv.arg("plain");
     clockSet.toLowerCase();
 
@@ -98,6 +146,11 @@ void setCubeMode()
 
 void getCubeMode()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     String mode = "off";
 
     if (cController.getCubeMode() == CUBEMODE_CLOCK ||
@@ -115,6 +168,11 @@ void getCubeMode()
 
 void pongJoinGame()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     if (!currentPongGame)
     {
         websrv.send(404, "text/plain", "There is currently no Pong Game running");
@@ -134,6 +192,11 @@ void pongJoinGame()
 
 void handleDisplay()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     String frameRaw = websrv.arg("plain");
     cController.sendFrame(frameRaw.c_str(), frameRaw.length());
     websrv.send(200, "text/plain", "Frame send to cube");
@@ -141,6 +204,11 @@ void handleDisplay()
 
 void handleSetupWifi()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     String frameRaw = websrv.arg("plain");
     int lineBr = frameRaw.indexOf("\n");
     if (lineBr < 0)
@@ -156,11 +224,49 @@ void handleSetupWifi()
         password = password.substring(0, nextLineBr);
     }
     websrv.send(200, "text/plain", "Updating Wifi...");
-    wifiController.setWifi(ssid, password);
+    wifiController->setWifi(ssid, password);
+}
+
+void handleSetupOTA()
+{
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
+    String frameRaw = websrv.arg("plain");
+    int lineBr = frameRaw.indexOf("\n");
+    if (lineBr < 0)
+    {
+        websrv.send(400, "text/plain", "Missing password");
+        return;
+    }
+    String username = frameRaw.substring(0, lineBr);
+    String password = frameRaw.substring(lineBr+1);
+    int nextLineBr = password.indexOf("\n");
+    if (nextLineBr >= 0)
+    {
+        password = password.substring(0, nextLineBr);
+    }
+
+    Serial.printf("API Ota username \"%s\" password \"%s\"\n", username.c_str(), password.c_str());
+    stCntrl->setVar(STORAGE_VARS_INDEX_OTA_USERNAME, username);
+    stCntrl->setVar(STORAGE_VARS_INDEX_OTA_PASSWD, password);
+
+    username = stCntrl->getVarStr(STORAGE_VARS_INDEX_OTA_USERNAME);
+    password = stCntrl->getVarStr(STORAGE_VARS_INDEX_OTA_PASSWD);
+    Serial.printf("After Save Ota username \"%s\" password \"%s\"\n", username.c_str(), password.c_str());
+    updateServer.updateCredentials(username, password);
+    websrv.send(200, "text/plain", "Updated OTA credentials...");
 }
 
 void handleNotFound()
 {
+    if (!authenticate())
+    {
+        websrv.send(403, "text/plain", "Authenticate first!");
+    }
+
     websrv.send(404, "text/plain", "404 Not Found");
 }
 
@@ -176,16 +282,26 @@ void initWebServer()
     websrv.on("/animation/start", HTTP_POST, handleConstantAnimationStart);
     websrv.on("/animation/stop", HTTP_POST, handleConstantAnimationStop);
     websrv.on("/setup/wifi", HTTP_POST, handleSetupWifi);
+    websrv.on("/setup/ota", HTTP_POST, handleSetupOTA);
     websrv.onNotFound(handleNotFound);
-    updateServer.setup(&websrv, "/setup/ota");
+
+    String otaUsername = stCntrl->getVarStr(STORAGE_VARS_INDEX_OTA_USERNAME);
+    String otaPassword = stCntrl->getVarStr(STORAGE_VARS_INDEX_OTA_PASSWD);
+    updateServer.setup(&websrv, "/ota/browser");
+    if (otaUsername != "" && otaPassword != "")
+        updateServer.updateCredentials(otaUsername, otaPassword);
+
     websrv.begin();
 }
 
 void setup()
 {
+    Serial1.setTX(12);
     Serial1.begin(BAUDRATE, SERIAL_8N1);
     Serial.begin(115200);
-    wifiController.initWifi();
+    stCntrl = new StorageController{};
+    wifiController = new WifiController{stCntrl};
+    wifiController->initWifi();
     initWebServer();
 }
 

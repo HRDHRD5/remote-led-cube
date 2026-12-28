@@ -3,6 +3,8 @@ import math
 import random
 from datetime import datetime
 from enum import Enum
+from time import sleep
+from matplotlib import pyplot
 
 
 TWO_BY_SEVEN_MAP = {
@@ -36,7 +38,7 @@ class PlaneOrientation(Enum):
 
 
 class LEDCube:
-    def __init__(self, host: str, width: int, brightness_bits: int = 4, port: int = 80):
+    def __init__(self, host: str, width: int, brightness_bits: int = 4, port: int = 80, username: str="", password: str=""):
         """A manager object for a remote rpi running a
         webserver.
 
@@ -46,9 +48,21 @@ class LEDCube:
             port (int, optional): The port the pi is listening on. Defaults to 80.
         """
         self.host = host
+        self.username = username
+        self.password = password
+        self.session = None
         self.width = width
         self.brightness_bits = brightness_bits
         self.port = port
+
+        self.emu_on_color = 'blue'
+        self.emuax = None
+        if host == "emulator":
+            pyplot.ion()
+            fig = pyplot.figure()
+            self.emuax = fig.add_subplot(111, projection='3d')
+            pyplot.axis([0, self.width, 0, self.width, 0, self.width])
+            pyplot.show()
 
         # leds sequentially ordered
         self.matrix = [0] * self.width * self.width * self.width
@@ -97,6 +111,21 @@ class LEDCube:
                     result += "{:02X}".format(char)
         return result
 
+    def set_emu_matrix(self):
+        if self.emuax is None:
+            return
+
+        pyplot.cla()
+        pyplot.axis([0, self.width, 0, self.width, 0, self.width])
+
+        for z in range(self.width):
+            for y in range(self.width):
+                for x in range(self.width):
+                    color = (0, 0, 1)
+                    if self.get_coord(x, y, z) > 0:
+                        self.emuax.scatter(x, y, z, color=color, s=50)
+        pyplot.draw()
+
     def set_plane(self, plane: list[list[bool]], x: int, y: int, z: int, orientation: PlaneOrientation):
         for a, val_a in enumerate(plane):
             if orientation not in [PlaneOrientation.XYP, PlaneOrientation.XZP, PlaneOrientation.YZP]:
@@ -113,8 +142,69 @@ class LEDCube:
                     self.set_coord(x, y+a, z+b, val_pixel)
 
     def set_line(self, x0: int, y0: int, z0: int, x1: int, y1: int, z1: int, on: bool=True):
-        # implement 3D Bresenham T_T
-        pass
+        dx = abs(x1 - x0)
+        dy = abs(y1 - y0)
+        dz = abs(z1 - z0)
+        if (x1 > x0):
+            xs = 1
+        else:
+            xs = -1
+        if (y1 > y0):
+            ys = 1
+        else:
+            ys = -1
+        if (z1 > z0):
+            zs = 1
+        else:
+            zs = -1
+
+        # Driving axis is X-axis"
+        if (dx >= dy and dx >= dz):        
+            p1 = 2 * dy - dx
+            p2 = 2 * dz - dx
+            while (x0 != x1):
+                x0 += xs
+                if (p1 >= 0):
+                    y0 += ys
+                    p1 -= 2 * dx
+                if (p2 >= 0):
+                    z0 += zs
+                    p2 -= 2 * dx
+                p1 += 2 * dy
+                p2 += 2 * dz
+                self.set_coord(x0, y0, z0, True)
+
+        # Driving axis is Y-axis"
+        elif (dy >= dx and dy >= dz):       
+            p1 = 2 * dx - dy
+            p2 = 2 * dz - dy
+            while (y0 != y1):
+                y0 += ys
+                if (p1 >= 0):
+                    x0 += xs
+                    p1 -= 2 * dy
+                if (p2 >= 0):
+                    z0 += zs
+                    p2 -= 2 * dy
+                p1 += 2 * dx
+                p2 += 2 * dz
+                self.set_coord(x0, y0, z0, True)
+
+        # Driving axis is Z-axis"
+        else:        
+            p1 = 2 * dy - dz
+            p2 = 2 * dx - dz
+            while (z0 != z1):
+                z0 += zs
+                if (p1 >= 0):
+                    y0 += ys
+                    p1 -= 2 * dz
+                if (p2 >= 0):
+                    x0 += xs
+                    p2 -= 2 * dz
+                p1 += 2 * dy
+                p2 += 2 * dx
+                self.set_coord(x0, y0, z0, True)
 
     def on(self):
         for x in range(self.width):
@@ -157,15 +247,25 @@ class LEDCube:
             # circle animation
             pass
 
+    def get_base_url(self) -> str:
+        return f"http://{self.host}:{self.port}/"
+
     def get_url(self) -> str:
-        return f"http://{self.host}:{self.port}/display"
+        return f"{self.get_base_url()}display"
 
     def update(self):
-        response = requests.post(self.get_url(), data=self.get_hex_matrix())
+        if self.emuax is not None:
+            self.set_emu_matrix()
+        else:
+            if self.session is None:
+                self.session = requests.Session()
+                if self.username != "" or self.password != "":
+                    self.session.auth = (self.username, self.password)
+            response = self.session.post(self.get_url(), data=self.get_hex_matrix())
 
-        if response.status_code != 200:
-            print(str(response))
-            raise RuntimeError("The webserver gave non ok response.")
+            if response.status_code != 200:
+                print(str(response))
+                raise RuntimeError("The webserver gave non ok response.")
 
     def set_random(self):
         for x in range(self.width):
@@ -179,12 +279,18 @@ class LEDCube:
                 for z in range(self.width):
                     self.set_coord_brightness(x, y, z, brightness)
 
+    def wait(self, seconds: float):
+        if self.emuax is not None:
+            pyplot.pause(seconds)
+        else:
+            sleep(seconds)
+
 
 if __name__ == "__main__":
-    from time import sleep
-    cube = LEDCube("ledcube", 8)
+    cube = LEDCube("192.168.4.1", 8, username="cubeuser", password="861Q2QaBszcVgNxD")
+    #cube = LEDCube("emulator", 8)
     cube.off()
     while True:
         cube.clock_animation()
         cube.update()
-        sleep(0.1)
+        cube.wait(0.1)
