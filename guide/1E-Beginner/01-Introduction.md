@@ -49,7 +49,7 @@ For computers and programming it is common to start counting with `0`. As the cu
 The Cube always shows the last frame that has been set. The Python library has functions to manipulate the LEDs and then update the cube (Send the frame to the cube).
 
 The required functions are as follows:
-```
+```python
 # Set the LED with the Coordinates (x, y, z) on, if on is True, if it is False, set the LED off
 cube.set_coord(x, y, z, on)
 
