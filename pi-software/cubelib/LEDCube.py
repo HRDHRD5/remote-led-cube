@@ -123,7 +123,7 @@ class LEDCube:
                 for x in range(self.width):
                     color = (0, 0, 1)
                     if self.get_coord(x, y, z) > 0:
-                        self.emuax.scatter(x, y, z, color=color, s=50)
+                        self.emuax.scatter(self.width - 1 - x, y, z, color=color, s=50)
         pyplot.draw()
 
     def set_plane(self, plane: list[list[bool]], x: int, y: int, z: int, orientation: PlaneOrientation):
@@ -229,9 +229,9 @@ class LEDCube:
 
         # two digit hours
         self.set_plane(self.two_by_seven_char(
-            str(int(now.hour/10))), 0, 1, 0, PlaneOrientation.YZP)
+            str(int(now.hour/10))), 7, 7, 0, PlaneOrientation.YZN)
         self.set_plane(self.two_by_seven_char(
-            str(int(now.hour % 10))), 0, 5, 0, PlaneOrientation.YZP)
+            str(int(now.hour % 10))), 7, 3, 0, PlaneOrientation.YZN)
         # two digit minutes
         self.set_plane(self.two_by_seven_char(
             str(int(now.minute/10))), 7, 0, 0, PlaneOrientation.XZN)
@@ -239,9 +239,9 @@ class LEDCube:
             str(int(now.minute% 10))), 3, 0, 0, PlaneOrientation.XZN)
         # two digit seconds
         self.set_plane(self.two_by_seven_char(
-            str(int(now.second/10))), 7, 7, 0, PlaneOrientation.YZN)
+            str(int(now.second/10))), 0, 1, 0, PlaneOrientation.YZP)
         self.set_plane(self.two_by_seven_char(
-            str(int(now.second% 10))), 7, 3, 0, PlaneOrientation.YZN)
+            str(int(now.second% 10))), 0, 5, 0, PlaneOrientation.YZP)
 
         if now.second == 0 and self.clock_animation_xy[0] == 0 and self.clock_animation_xy[0] == 0:
             # circle animation
@@ -287,8 +287,8 @@ class LEDCube:
 
 
 if __name__ == "__main__":
-    cube = LEDCube("192.168.4.1", 8, username="cubeuser", password="861Q2QaBszcVgNxD")
-    #cube = LEDCube("emulator", 8)
+    #cube = LEDCube("192.168.4.1", 8)
+    cube = LEDCube("emulator", 8)
     cube.off()
     while True:
         cube.clock_animation()
